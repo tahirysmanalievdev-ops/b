@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chat</title>
+    <style>
+        @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
+
+        :root {
+            /* Modern Palette */
+            --bg-dark: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-light: #334155;
+            --primary: #6366f1; /* Indigo */
+            --primary-glow: rgba(99, 102, 241, 0.4);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --danger: #ef4444;
+            --success: #10b981;
+            --radius-xl: 24px;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; -webkit-tap-highlight-color: transparent; }
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background: var(--bg-dark); 
+            color: var(--text-main); 
+            height: 100vh; 
+            overflow: hidden; 
+        }
+
+        /* --- LAYOUT --- */
+        .app-container { display: flex; height: 100%; width: 100%; }
+
+        /* SIDEBAR (User List) */
+        .sidebar { 
+            width: 320px; 
+            background: var(--bg-panel); 
+            border-right: 1px solid var(--bg-light); 
+            display: flex; 
+            flex-direction: column; 
+            transition: transform 0.3s ease;
+            z-index: 10;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(10px);
+        }
+
+        .my-profile {
+            margin: 0 15px 15px;
+            padding: 15px;
+            background: var(--bg-light);
+            border-radius: var(--radius-lg);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .my-avatar { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--primary); object-fit: cover; }
+        
+        .user-list { flex: 1; overflow-y: auto; padding: 10px; }
+        .user-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .user-row:hover { background: rgba(255,255,255,0.05); }
+        .user-row.active { background: var(--primary); box-shadow: 0 4px 15px var(--primary-glow); }
+        .user-img { width: 40px; height: 40px; border-radius: 50%; background: #333; object-fit: cover; }
+        .user-name { font-weight: 600; font-size: 0.95rem; }
+        .call-actions { margin-left: auto; display: flex; gap: 8px; }
+        .mini-btn {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem;
+            transition: 0.2s;
+        }
+        .mini-btn:hover { background: white; color: var(--primary); transform: scale(1.1); }
+
+        /* MAIN CHAT AREA */
+        .main-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-dark);
+            position: relative;
+        }
+
+        .chat-header {
+            height: 70px;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border-bottom: 1px solid var(--bg-light);
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(10px);
+        }
+
+        /* Mobile Back Button (Hidden on Desktop) */
+        .back-btn { 
+            display: none; 
+            background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .msg { display: flex; gap: 10px; max-width: 75%; animation: fadeIn 0.3s ease; }
+        .msg.own { align-self: flex-end; flex-direction: row-reverse; }
+        
+        .msg-bubble {
+            padding: 12px 18px;
+            background: var(--bg-panel);
+            border-radius: 20px;
+            border-top-left-radius: 4px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .msg.own .msg-bubble {
+            background: var(--primary);
+            color: white;
+            border-radius: 20px;
+            border-top-right-radius: 4px;
+            box-shadow: 0 4px 15px var(--primary-glow);
+        }
+        
+        .msg-media { max-width: 100%; border-radius: 12px; margin-top: 8px; display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .input-bar {
+            padding: 15px 20px;
+            background: var(--bg-panel);
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        
+        .chat-input {
+            flex: 1;
+            background: var(--bg-dark);
+            border: 1px solid var(--bg-light);
+            padding: 12px 16px;
+            border-radius: 24px;
+            color: white;
+            font-size: 1rem;
+        }
+        .chat-input:focus { border-color: var(--primary); }
+        
+        .send-btn {
+            width: 45px; height: 45px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: 0 4px 12px var(--primary-glow);
+            transition: 0.2s;
+        }
+        .send-btn:active { transform: scale(0.9); }
+
+        /* --- VIDEO CALL MODAL --- */
+        .call-screen {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 100;
+            display: none; /* Hidden by default */
+            flex-direction: column;
+        }
+        .call-screen.active { display: flex; }
+
+        .video-container {
+            flex: 1;
+            position: relative;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Remote Video (Full Screen) */
+        #remote-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* Modern Look */
+        }
+        
+        /* Local Video (Floating PiP) */
+        .local-pip {
+            position: absolute;
+            bottom: 120px;
+            right: 20px;
+            width: 140px;
+            height: 180px;
+            background: #222;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 2px solid rgba(255,255,255,0.2);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            z-index: 20;
+        }
+        #local-video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+
+        /* Avatars when camera off */
+        .no-cam-overlay {
+            position: absolute; inset: 0;
+            background: #1e293b;
+            display: flex; align-items: center; justify-content: center; flex-direction: column;
+            z-index: 5;
+        }
+        .avatar-lg {
+            width: 120px; height: 120px; border-radius: 50%;
+            border: 4px solid var(--primary);
+            box-shadow: 0 0 30px var(--primary-glow);
+            object-fit: cover;
+        }
+
+        /* Call Controls */
+        .call-controls {
+            height: 100px;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 25px;
+            position: absolute; bottom: 0; left: 0; width: 100%;
+            z-index: 30;
+        }
+        .ctrl-btn {
+            width: 60px; height: 60px;
+            border-radius: 50%;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            backdrop-filter: blur(5px);
+            transition: 0.2s;
+        }
+        .ctrl-btn:hover { background: white; color: black; }
+        .ctrl-btn.off { background: white; color: black; position: relative; }
+        .ctrl-btn.off::after { 
+            content: ""; position: absolute; width: 100%; height: 2px; background: var(--danger);
+            top: 50%; left: 0; transform: rotate(45deg);
+        }
+        .ctrl-btn.hangup { background: var(--danger); color: white; }
+        .ctrl-btn.hangup:hover { transform: scale(1.1); box-shadow: 0 0 20px rgba(239, 68, 68, 0.5); }
+
+        /* --- NOTIFICATIONS --- */
+        .incoming-alert {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            width: 90%; max-width: 400px;
+            background: rgba(30, 41, 59, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 20px;
+            border: 1px solid var(--bg-light);
+            display: none; z-index: 200;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            animation: slideDown 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes slideDown { from { transform: translate(-50%, -100%); } to { transform: translate(-50%, 0); } }
+        
+        .alert-content { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
+        .alert-btns { display: flex; gap: 10px; }
+        .btn-accept { flex: 1; padding: 12px; border: none; border-radius: 12px; background: var(--success); color: white; font-weight: 600; cursor: pointer; }
+        .btn-reject { flex: 1; padding: 12px; border: none; border-radius: 12px; background: var(--bg-light); color: white; font-weight: 600; cursor: pointer; }
+
+        /* --- LOGIN --- */
+        .login-wrap { position: fixed; inset: 0; background: var(--bg-dark); z-index: 500; display: flex; align-items: center; justify-content: center; }
+        .login-box { width: 90%; max-width: 380px; padding: 40px; background: var(--bg-panel); border-radius: 30px; text-align: center; border: 1px solid var(--bg-light); }
+        .login-input { width: 100%; padding: 15px; background: var(--bg-dark); border: 1px solid var(--bg-light); border-radius: 12px; color: white; margin: 15px 0; font-size: 1rem; }
+        .login-btn { width: 100%; padding: 15px; background: var(--primary); color: white; border: none; border-radius: 12px; font-weight: 700; font-size: 1rem; cursor: pointer; box-shadow: 0 4px 20px var(--primary-glow); }
+
+        /* --- MOBILE RESPONSIVE --- */
+        @media (max-width: 768px) {
+            .sidebar { width: 100%; position: absolute; height: 100%; }
+            .sidebar.hidden { transform: translateX(-100%); }
+            .back-btn { display: block; }
+            .main-chat { width: 100%; position: absolute; height: 100%; transform: translateX(100%); transition: transform 0.3s ease; }
+            .main-chat.active { transform: translateX(0); }
+            
+            /* Make local video smaller on mobile */
+            .local-pip { width: 100px; height: 140px; bottom: 110px; right: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SOUNDS -->
+    <audio id="s-ring" src="https://assets.mixkit.co/active_storage/sfx/1359/1359-preview.mp3" loop></audio>
+    <audio id="s-msg" src="https://assets.mixkit.co/active_storage/sfx/2354/2354-preview.mp3"></audio>
+    <audio id="s-end" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3"></audio>
+
+    <!-- 1. LOGIN -->
+    <div class="login-wrap" id="login-ui">
+        <div class="login-box">
+            <h1 style="margin-bottom: 10px; color:white;">Welcome</h1>
+            <p style="color:var(--text-muted); margin-bottom: 30px;">Enter your details to join</p>
+            <input type="text" class="login-input" id="nick" placeholder="Choose a nickname">
+            <label style="display:block; text-align:left; color:var(--text-muted); font-size:0.9rem; margin-bottom:5px;">Avatar (Optional)</label>
+            <input type="file" class="login-input" id="ava" accept="image/*" style="padding:10px;">
+            <button class="login-btn" onclick="app.login()">Join Now</button>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <!-- 2. SIDEBAR -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Chats</h2>
+                <div class="badge" id="online-cnt" style="background:var(--primary); padding:4px 10px; border-radius:20px; font-size:0.8rem;">0 Online</div>
+            </div>
+            <div class="my-profile">
+                <img id="my-ava" class="my-avatar">
+                <div style="flex:1;">
+                    <div id="my-name" style="font-weight:700;">...</div>
+                    <div style="font-size:0.8rem; color:var(--success);">● Online</div>
+                </div>
+            </div>
+            <div class="user-list" id="u-list"></div>
+        </div>
+
+        <!-- 3. MAIN CHAT -->
+        <div class="main-chat" id="chat-ui">
+            <div class="chat-header">
+                <button class="back-btn" onclick="app.navBack()">←</button>
+                <h3 id="chat-title">Global Chat</h3>
+                <button class="mini-btn" style="margin-left:auto; background:var(--bg-light);" onclick="app.switchChat('global', 'Global Chat')">🌐</button>
+            </div>
+            <div class="messages" id="msgs"></div>
+            <div class="input-bar">
+                <button class="mini-btn" onclick="document.getElementById('f-in').click()">📎</button>
+                <input type="file" id="f-in" hidden onchange="app.upload(this)">
+                <input type="text" class="chat-input" id="msg-in" placeholder="Type a message...">
+                <button class="send-btn" onclick="app.send()">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. CALL MODAL -->
+    <div class="call-screen" id="call-ui">
+        <div class="video-container">
+            <!-- Remote -->
+            <video id="remote-video" autoplay playsinline></video>
+            <div class="no-cam-overlay hidden" id="rem-novideo">
+                <img id="rem-ava-lg" class="avatar-lg">
+                <p style="margin-top:20px; font-weight:600;">Camera Off</p>
+            </div>
+
+            <!-- Local -->
+            <div class="local-pip">
+                <video id="local-video" autoplay playsinline muted></video>
+                <div class="no-cam-overlay hidden" id="loc-novideo">
+                    <img id="loc-ava-lg" style="width:50px; height:50px; border-radius:50%; object-fit:cover;">
+                </div>
+            </div>
+        </div>
+        <div class="call-controls">
+            <button class="ctrl-btn" onclick="app.toggle('audio', this)">🎤</button>
+            <button class="ctrl-btn" onclick="app.toggle('video', this)">📹</button>
+            <button class="ctrl-btn hangup" onclick="app.hangup()">📞</button>
+        </div>
+    </div>
+
+    <!-- 5. INCOMING NOTIFICATION -->
+    <div class="incoming-alert" id="alert-ui">
+        <div class="alert-content">
+            <img id="alert-img" style="width:60px; height:60px; border-radius:50%; object-fit:cover; border:2px solid var(--primary);">
+            <div>
+                <h4 id="alert-name" style="font-size:1.1rem;">User</h4>
+                <p style="color:var(--text-muted);">Incoming Video Call...</p>
+            </div>
+        </div>
+        <div class="alert-btns">
+            <button class="btn-accept" onclick="app.answer()">Accept</button>
+            <button class="btn-reject" onclick="app.reject()">Decline</button>
+        </div>
+    </div>
+
+    <script>
+        const app = {
+            state: {
+                me: null,
+                activeChat: 'global',
+                users: [],
+                pc: null,
+                stream: null,
+                peerId: null,
+                callType: 'video',
+                iceQ: [],
+                offer: null
+            },
+            sounds: {
+                ring: document.getElementById('s-ring'),
+                msg: document.getElementById('s-msg'),
+                end: document.getElementById('s-end')
+            },
+            rtc: {
+                iceServers: [
+                    { urls: "stun:stun.l.google.com:19302" },
+                    { urls: "stun:global.stun.twilio.com:3478" }
+                ]
+            },
+
+            // --- INIT ---
+            async login() {
+                const nick = document.getElementById('nick').value || 'Guest';
+                const file = document.getElementById('ava').files[0];
+                const btn = document.querySelector('.login-btn');
+                
+                btn.textContent = "Connecting..."; btn.disabled = true;
+
+                const fd = new FormData();
+                fd.append('username', nick);
+                if(file) fd.append('avatar', file);
+
+                try {
+                    const res = await fetch('/api/connect', { method:'POST', body:fd });
+                    this.state.me = await res.json();
+                    
+                    // UI Setup
+                    document.getElementById('my-name').textContent = this.state.me.username;
+                    document.getElementById('my-ava').src = this.state.me.avatar;
+                    document.getElementById('loc-ava-lg').src = this.state.me.avatar; // Local Video Avatar
+                    document.getElementById('login-ui').style.display = 'none';
+                    
+                    this.initSSE();
+                } catch(e) { alert("Server Error"); btn.disabled = false; }
+            },
+
+            initSSE() {
+                const evt = new EventSource(`/api/events/${this.state.me.user_id}`);
+                evt.onmessage = e => this.handleEvent(JSON.parse(e.data));
+            },
+
+            handleEvent(d) {
+                switch(d.type) {
+                    case 'user_list': 
+                        this.state.users = d.users.filter(u => u.user_id !== this.state.me.user_id);
+                        this.renderList();
+                        break;
+                    case 'global_message':
+                        if(this.state.activeChat === 'global') this.renderMsg(d);
+                        else if(d.from_user_id !== this.state.me.user_id) this.playSound('msg');
+                        break;
+                    case 'private_message':
+                        const isMe = d.from_user_id === this.state.me.user_id;
+                        const partner = isMe ? d.to_user_id : d.from_user_id;
+                        if(this.state.activeChat === partner) this.renderMsg(d);
+                        else if(!isMe) { this.playSound('msg'); /* Show toast? */ }
+                        break;
+                    case 'webrtc_offer': this.onOffer(d); break;
+                    case 'webrtc_answer': this.onAnswer(d); break;
+                    case 'webrtc_ice_candidate': this.onIce(d); break;
+                    case 'call_rejected': this.stopRing(); this.cleanup(); alert('Call Declined'); break;
+                    case 'call_ended': this.playSound('end'); this.cleanup(); break;
+                    case 'media_update': this.updateRemoteMedia(d); break;
+                }
+            },
+
+            // --- NAVIGATION (MOBILE) ---
+            switchChat(id, name) {
+                this.state.activeChat = id;
+                document.getElementById('chat-title').textContent = name || 'Global Chat';
+                document.getElementById('msgs').innerHTML = '';
+                
+                // Mobile Slide Logic
+                if(window.innerWidth <= 768) {
+                    document.getElementById('sidebar').classList.add('hidden');
+                    document.getElementById('chat-ui').classList.add('active');
+                }
+                this.renderList();
+            },
+            navBack() {
+                document.getElementById('sidebar').classList.remove('hidden');
+                document.getElementById('chat-ui').classList.remove('active');
+            },
+
+            // --- RENDER ---
+            renderList() {
+                const list = document.getElementById('u-list');
+                list.innerHTML = '';
+                document.getElementById('online-cnt').textContent = `${this.state.users.length + 1} Online`;
+
+                this.state.users.forEach(u => {
+                    const div = document.createElement('div');
+                    div.className = `user-row ${this.state.activeChat === u.user_id ? 'active' : ''}`;
+                    div.innerHTML = `
+                        <img src="${u.avatar}" class="user-img">
+                        <div class="user-name" style="flex:1;">${u.username}</div>
+                        <div class="call-actions">
+                            <button class="mini-btn" onclick="app.call('${u.user_id}', '${u.avatar}')">📹</button>
+                        </div>
+                    `;
+                    // Prevent button click triggering row click
+                    div.onclick = (e) => { if(!e.target.closest('button')) this.switchChat(u.user_id, u.username); };
+                    list.appendChild(div);
+                });
+            },
+
+            renderMsg(d) {
+                const isOwn = d.from_user_id === this.state.me.user_id;
+                if(!isOwn) this.playSound('msg');
+
+                const div = document.createElement('div');
+                div.className = `msg ${isOwn ? 'own' : ''}`;
+                div.innerHTML = `
+                    <div class="msg-bubble">
+                        ${!isOwn ? `<div style="font-size:0.75rem; opacity:0.7; margin-bottom:4px;">${d.username}</div>` : ''}
+                        ${d.message}
+                        ${d.media_url ? this.renderMedia(d.media_url) : ''}
+                    </div>
+                `;
+                const box = document.getElementById('msgs');
+                box.appendChild(div);
+                box.scrollTop = box.scrollHeight;
+            },
+
+            renderMedia(url) {
+                if(url.match(/\.(mp4|webm)$/i)) return `<video src="${url}" controls class="msg-media"></video>`;
+                return `<img src="${url}" class="msg-media">`;
+            },
+
+            async send() {
+                const inp = document.getElementById('msg-in');
+                const val = inp.value.trim();
+                if(!val) return;
+                
+                await this.api('/api/message', {
+                    type: this.state.activeChat === 'global' ? 'global_message' : 'private_message',
+                    to_user_id: this.state.activeChat !== 'global' ? this.state.activeChat : null,
+                    user_id: this.state.me.user_id,
+                    message: val
+                });
+                inp.value = '';
+            },
+
+            async upload(inp) {
+                if(!inp.files[0]) return;
+                const fd = new FormData(); fd.append('file', inp.files[0]);
+                const res = await fetch('/upload', { method:'POST', body:fd });
+                const d = await res.json();
+                
+                await this.api('/api/message', {
+                    type: this.state.activeChat === 'global' ? 'global_message' : 'private_message',
+                    to_user_id: this.state.activeChat !== 'global' ? this.state.activeChat : null,
+                    user_id: this.state.me.user_id,
+                    media_url: d.url
+                });
+            },
+
+            // --- CALL LOGIC ---
+            async call(id, avatar) {
+                this.state.peerId = id;
+                document.getElementById('rem-ava-lg').src = avatar;
+                
+                try {
+                    await this.getMedia();
+                    this.makePC();
+                    this.state.stream.getTracks().forEach(t => this.state.pc.addTrack(t, this.state.stream));
+                    
+                    const offer = await this.state.pc.createOffer();
+                    await this.state.pc.setLocalDescription(offer);
+                    
+                    this.signal('webrtc_offer', { to_user_id: id, offer: offer, avatar: this.state.me.avatar });
+                    
+                    document.getElementById('call-ui').classList.add('active');
+                    this.playSound('ring');
+                    
+                } catch(e) { alert("Camera Access Denied"); console.error(e); }
+            },
+
+            async onOffer(d) {
+                if(this.state.pc) return this.signal('call_rejected', { to_user_id: d.from_user_id });
+                
+                this.state.offer = d.offer;
+                this.state.peerId = d.from_user_id;
+                
+                document.getElementById('alert-name').textContent = d.username;
+                document.getElementById('alert-img').src = d.avatar;
+                document.getElementById('rem-ava-lg').src = d.avatar; // Set for call screen
+                
+                document.getElementById('alert-ui').style.display = 'block';
+                this.playSound('ring');
+            },
+
+            async answer() {
+                document.getElementById('alert-ui').style.display = 'none';
+                this.stopRing();
+                
+                try {
+                    await this.getMedia();
+                    this.makePC();
+                    this.state.stream.getTracks().forEach(t => this.state.pc.addTrack(t, this.state.stream));
+                    
+                    await this.state.pc.setRemoteDescription(new RTCSessionDescription(this.state.offer));
+                    // Flush Queue
+                    while(this.state.iceQ.length) {
+                        await this.state.pc.addIceCandidate(new RTCIceCandidate(this.state.iceQ.shift()));
+                    }
+                    
+                    const ans = await this.state.pc.createAnswer();
+                    await this.state.pc.setLocalDescription(ans);
+                    
+                    this.signal('webrtc_answer', { to_user_id: this.state.peerId, answer: ans });
+                    document.getElementById('call-ui').classList.add('active');
+                    
+                } catch(e) { console.error(e); this.cleanup(); }
+            },
+
+            reject() {
+                document.getElementById('alert-ui').style.display = 'none';
+                this.stopRing();
+                this.signal('call_rejected', { to_user_id: this.state.peerId });
+            },
+
+            async onAnswer(d) {
+                if(this.state.pc) {
+                    await this.state.pc.setRemoteDescription(new RTCSessionDescription(d.answer));
+                    this.stopRing();
+                }
+            },
+
+            async onIce(d) {
+                if(!this.state.pc) return;
+                if(this.state.pc.remoteDescription) {
+                    await this.state.pc.addIceCandidate(new RTCIceCandidate(d.candidate));
+                } else {
+                    this.state.iceQ.push(d.candidate);
+                }
+            },
+
+            // --- MEDIA HELPERS ---
+            async getMedia() {
+                this.state.stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: { width: 1280, height: 720 } });
+                document.getElementById('local-video').srcObject = this.state.stream;
+                this.resetControls();
+            },
+
+            makePC() {
+                this.state.pc = new RTCPeerConnection(this.rtc);
+                this.state.pc.onicecandidate = e => {
+                    if(e.candidate) this.signal('webrtc_ice_candidate', { to_user_id: this.state.peerId, candidate: e.candidate });
+                };
+                this.state.pc.ontrack = e => {
+                    document.getElementById('remote-video').srcObject = e.streams[0];
+                    this.stopRing();
+                };
+                this.state.pc.onconnectionstatechange = () => {
+                    if(this.state.pc.connectionState === 'disconnected') this.cleanup();
+                };
+            },
+
+            toggle(kind, btn) {
+                const track = kind==='video' ? this.state.stream.getVideoTracks()[0] : this.state.stream.getAudioTracks()[0];
+                if(track) {
+                    track.enabled = !track.enabled;
+                    btn.classList.toggle('off', !track.enabled);
+                    
+                    if(kind === 'video') {
+                        const locOvl = document.getElementById('loc-novideo');
+                        if(!track.enabled) locOvl.classList.remove('hidden');
+                        else locOvl.classList.add('hidden');
+                        
+                        this.signal('media_update', { to_user_id: this.state.peerId, video_enabled: track.enabled });
+                    }
+                }
+            },
+
+            updateRemoteMedia(d) {
+                const remOvl = document.getElementById('rem-novideo');
+                if(d.video_enabled) remOvl.classList.add('hidden');
+                else remOvl.classList.remove('hidden');
+            },
+
+            hangup() {
+                this.signal('call_ended', { to_user_id: this.state.peerId });
+                this.playSound('end');
+                this.cleanup();
+            },
+
+            cleanup() {
+                if(this.state.stream) this.state.stream.getTracks().forEach(t => t.stop());
+                if(this.state.pc) this.state.pc.close();
+                this.state.pc = null;
+                this.state.stream = null;
+                this.state.iceQ = [];
+                
+                document.getElementById('call-ui').classList.remove('active');
+                document.getElementById('remote-video').srcObject = null;
+                document.getElementById('local-video').srcObject = null;
+                this.stopRing();
+            },
+
+            // --- UTILS ---
+            resetControls() {
+                document.querySelectorAll('.ctrl-btn').forEach(b => b.classList.remove('off'));
+                document.querySelectorAll('.no-cam-overlay').forEach(d => d.classList.add('hidden'));
+            },
+            signal(type, data) {
+                this.api('/api/message', { type, user_id: this.state.me.user_id, ...data });
+            },
+            async api(url, body) {
+                return fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+            },
+            playSound(key) {
+                try {
+                    this.sounds[key].currentTime = 0;
+                    this.sounds[key].play().catch(() => {});
+                } catch(e) {}
+            },
+            stopRing() {
+                this.sounds.ring.pause();
+                this.sounds.ring.currentTime = 0;
+            }
+        };
+
+        // Enter to Login
+        document.getElementById('nick').onkeypress = (e) => { if(e.key==='Enter') app.login(); };
+        // Enter to Chat
+        document.getElementById('msg-in').onkeypress = (e) => { if(e.key==='Enter') app.send(); };
+        
+        // Helper
+        document.querySelector('.hidden').classList.remove('hidden'); // Just in case CSS wasn't loaded
+    </script>
+</body>
+</html>
